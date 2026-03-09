@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Gym Workout" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Gym Workout</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; overscroll-behavior: none; background: #0f172a; }
+    #root { height: 100%; }
+    .safe-top    { padding-top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    input:focus  { outline: none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PLAN 1 — SWG Full Body (original)
+    // ─────────────────────────────────────────────────────────────────────────
+    const PLAN_SWG = {
+      id: "swg",
+      name: "SWG Routine",
+      subtitle: "Full Body · 50–60 min · 3×/week",
+      source: "Based on SWG gym routine",
+      sourceLabel: "From SWG:",
+      accent: "#6366f1",
+      accentB: "#8b5cf6",
+      level: "Intermediate",
+      levelColor: "#a78bfa",
+      tips: [
+        "Pick a weight you can do 15+ reps comfortably",
+        "Always slightly bend knees during exercises",
+        "Core is done every session, always last",
+        "Go to the gym before your brain talks you out of it 😄",
+      ],
+      phases: [
+        {
+          id:"swg-back", label:"Back", korean:"등 운동", emoji:"🏋️",
+          color:"#6366f1", bg:"#1e1b4b",
+          tip:"Back is the foundation. A wide back gives you broad shoulders — train it first when you have the most energy.",
+          exercises:[
+            { id:"s1", name:"Lat Pulldown", korean:"풀다운", sets:4, repsScheme:[18,16,15,13], rest:90,
+              muscles:"Lats · Upper Back · Biceps", equipment:"Cable machine",
+              cue:"Grip slightly wider than shoulder-width. Pull bar to upper chest. Lean back slightly. Squeeze lats at bottom — don't just pull with arms.",
+              bodyAlt:"Pull-ups or Inverted rows under a table", emoji:"⬇️" },
+            { id:"s2", name:"Cable Row", korean:"케이블 로우", sets:3, repsScheme:[15,15,15], rest:90,
+              muscles:"Mid Back · Rhomboids · Biceps", equipment:"Cable machine",
+              cue:"Sit tall, slight forward lean. Pull handle to belly button. Drive elbows back. Squeeze shoulder blades at the end.",
+              bodyAlt:"Dumbbell single-arm row with knee on bench", emoji:"🫸" },
+          ]
+        },
+        {
+          id:"swg-shoulders", label:"Shoulders", korean:"어깨 운동", emoji:"🦾",
+          color:"#0ea5e9", bg:"#0c1a2e",
+          tip:"If you have a shoulder injury, go light. Never sacrifice form for weight. Keep knees slightly bent throughout.",
+          exercises:[
+            { id:"s3", name:"Lateral Raises", korean:"레터럴 레이즈", sets:3, repsScheme:[15,15,15], rest:60,
+              muscles:"Side Deltoids · Traps", equipment:"Dumbbells",
+              cue:"Arms slightly in front of body. Raise until parallel to floor — no higher. Don't use momentum. Keep a slight bend in elbows. Don't squeeze the grip hard.",
+              bodyAlt:"Resistance band lateral raises", emoji:"↔️" },
+            { id:"s4", name:"Arnold Press", korean:"아놀드 프레스", sets:3, repsScheme:[12,12,12], rest:60,
+              muscles:"Front & Side Deltoids · Triceps", equipment:"Dumbbells",
+              cue:"Start with palms facing you at chin height. As you press up, rotate palms outward. At the top, palms face forward. Reverse on the way down. Hits all three delt heads.",
+              bodyAlt:"Pike push-ups with a rotation", emoji:"🔁" },
+          ]
+        },
+        {
+          id:"swg-chest", label:"Chest", korean:"가슴 운동", emoji:"💪",
+          color:"#f43f5e", bg:"#1f0a10",
+          tip:"Focus on squeezing the chest together at the top of each rep to build definition down the middle.",
+          exercises:[
+            { id:"s5", name:"Chest Press", korean:"체스트 프레스", sets:4, repsScheme:[20,15,15,15], rest:90,
+              muscles:"Pecs · Front Deltoids · Triceps", equipment:"Barbell or Dumbbells / Bench",
+              cue:"Lower the bar to your chest slowly. Don't bounce. Drive up and slightly back. Keep shoulder blades pinched together on the bench throughout.",
+              bodyAlt:"Push-ups (standard or feet elevated)", emoji:"⬆️" },
+            { id:"s6", name:"Cable Chest Fly", korean:"케이블 플라이", sets:3, repsScheme:[15,15,15], rest:75,
+              muscles:"Inner Pecs · Chest Definition", equipment:"Cable machine (high pulley)",
+              cue:"Bring hands together in front of chest like hugging a tree. Focus on squeezing chest, not pulling with arms. Slight bend in elbows throughout.",
+              bodyAlt:"Dumbbell fly on floor", emoji:"🦅" },
+            { id:"s7", name:"Dumbbell All-in-One Press", korean:"덤벨 올인원", sets:3, repsScheme:[15,15,15], rest:75,
+              muscles:"Upper · Middle · Lower Chest", equipment:"Dumbbells",
+              cue:"5 reps flat → tilt slightly up (incline) 5 reps → tilt slightly down (decline) 5 reps. Covers all chest regions in one set. Great when short on time.",
+              bodyAlt:"3-angle push-up (flat / pike / decline)", emoji:"📐" },
+          ]
+        },
+        {
+          id:"swg-lower", label:"Lower Body", korean:"하체 운동", emoji:"🦵",
+          color:"#22c55e", bg:"#051a0e",
+          tip:"As you get older, lower body becomes more important. Strong hips & glutes support your spine and improve circulation. Use machines — better for your lower back.",
+          exercises:[
+            { id:"s8", name:"Leg Press Machine", korean:"레그 프레스", sets:4, repsScheme:[15,15,15,15], rest:90,
+              muscles:"Quads · Glutes · Hamstrings", equipment:"Leg press machine",
+              cue:"Feet hip-width on platform. Lower until knees ~90°. Push through your whole foot. Keep lower back pressed into seat. Never fully lock out at top.",
+              bodyAlt:"Bodyweight squats or goblet squats", emoji:"🔩" },
+            { id:"s9", name:"Hip Abductor Machine", korean:"힙 머신", sets:4, repsScheme:[40,40,30,30], rest:60,
+              muscles:"Glutes · Hip Abductors · Outer Thighs", equipment:"Hip abductor machine",
+              cue:"Sit upright, push knees outward against the pads. Squeeze glutes at the widest point. Control the return — don't let it slam back. Can also do reverse direction for inner thighs.",
+              bodyAlt:"Side-lying clamshells with resistance band", emoji:"🍑" },
+          ]
+        },
+        {
+          id:"swg-core", label:"Core", korean:"복근 운동", emoji:"⚡",
+          color:"#f59e0b", bg:"#1a1000",
+          tip:"Always finish with core. Keep lower back slightly rounded/contracted throughout — don't fully straighten it.",
+          exercises:[
+            { id:"s10", name:"Cable Crunch", korean:"케이블 크런치", sets:4, repsScheme:[20,20,20,20], rest:60,
+              muscles:"Upper & Lower Abs · Core", equipment:"Cable machine (rope attachment)",
+              cue:"Kneel in front of cable. Hold rope behind head. Crunch down by contracting abs — not arms or neck. Keep lower back slightly rounded. 4 sets every single session.",
+              bodyAlt:"Crunches on floor / bicycle crunches", emoji:"🔥" },
+          ]
+        },
+      ]
+    };
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PLAN 2 — PT Session with Kim Chaeho (intermediate)
+    // ─────────────────────────────────────────────────────────────────────────
+    const PLAN_PT = {
+      id: "pt",
+      name: "PT Session",
+      subtitle: "Full Body · 50 min · Intermediate",
+      source: "with trainer Kim Chanoh",
+      sourceLabel: "From PT Kim:",
+      accent: "#f97316",
+      accentB: "#ef4444",
+      level: "Intermediate",
+      levelColor: "#fb923c",
+      tips: [
+        "Rest only 10–20 sec between sets — this is what builds fitness",
+        "Focus on mind-muscle connection, not lifting heavy",
+        "No wrist rotation on curls — keep wrists neutral",
+        "Consistency over years beats short bursts of intensity",
+      ],
+      phases: [
+        {
+          id:"pt-back", label:"Back", korean:"등 운동", emoji:"🏋️",
+          color:"#f97316", bg:"#1c0e00",
+          tip:"Back is the most important muscle group for men. A strong back makes all other exercises easier and gives you that broad V-shape.",
+          exercises:[
+            { id:"p1", name:"Lat Pulldown (Mad Grip)", korean:"매드그립 풀다운", sets:4, repsScheme:[18,16,14,12], rest:20,
+              muscles:"Lats · Upper Back · Biceps", equipment:"Cable machine + Mad grip bar",
+              cue:"Wide overhand grip with mad grip bar. Pull bar to upper chest — chest up, slight lean back. Don't let shoulders shrug up. Squeeze lats hard at the bottom before slowly releasing.",
+              bodyAlt:"Standard pull-ups — full hang, full pull", emoji:"⬇️" },
+            { id:"p2", name:"Pull-Ups (Full Range)", korean:"풀업 / 턱걸이", sets:3, repsScheme:[12,10,8], rest:20,
+              muscles:"Lats · Rhomboids · Biceps · Core", equipment:"Pull-up bar",
+              cue:"Full hang at the bottom — arms completely straight, lats stretched. Pull until chin clears bar. The full stretch at the bottom is the most important part. Use this to test your fitness level — 20 reps = maintaining well.",
+              bodyAlt:"Assisted pull-up machine or resistance band assist", emoji:"⬆️" },
+          ]
+        },
+        {
+          id:"pt-chest", label:"Chest", korean:"가슴 운동", emoji:"💪",
+          color:"#ef4444", bg:"#1a0505",
+          tip:"Your chest shape is already good — use cable fly to refine definition rather than bulk. Keep elbow line aligned with cable at all times.",
+          exercises:[
+            { id:"p3", name:"Cable Chest Fly", korean:"케이블 플라이", sets:4, repsScheme:[20,15,15,15], rest:20,
+              muscles:"Inner Pecs · Chest Definition · Shape", equipment:"Cable machine (high pulley) ~30kg",
+              cue:"Keep elbow line along the cable path — don't let elbows drop below or rise above the cable line. Chest slightly up, slight forward lean. Squeeze the centre of your chest. Focus on the squeeze, not the weight.",
+              bodyAlt:"Dumbbell fly on floor — focus on slow stretch and squeeze", emoji:"🦅" },
+          ]
+        },
+        {
+          id:"pt-shoulders", label:"Shoulders", korean:"어깨 운동", emoji:"🦾",
+          color:"#a855f7", bg:"#1a0a2e",
+          tip:"Shoulder injuries are the most common in men — especially when the arm swings behind the body. Send the weight FAR from your body, not up. Never swing backward.",
+          exercises:[
+            { id:"p4", name:"Side Lateral Raises", korean:"사이드 레터럴 레이즈", sets:3, repsScheme:[15,15,15], rest:20,
+              muscles:"Side Deltoids · Creates round shoulder shape", equipment:"Dumbbells",
+              cue:"KEY TIP: Send the weight as far from your body as possible — like spreading wide, not lifting high. Don't let the arm drift behind you. Slow on the way down. This is the most important exercise for round, broad shoulders. Essential for all levels.",
+              bodyAlt:"Resistance band lateral raises — same cue applies", emoji:"↔️" },
+            { id:"p4b", name:"Rear Delt Fly", korean:"어깨 후면 레이즈", sets:3, repsScheme:[12,12,12], rest:20,
+              muscles:"Rear Deltoids · Upper Back · Rotator Cuff", equipment:"Dumbbells or Cable machine",
+              cue:"CRITICAL: No bouncing — do it slowly and steadily (지그시). The rear delt is a small muscle and easy to cheat. If you use momentum, the weight goes to your traps instead. Bend forward ~45°, arms hanging, lift to the side with a slight bend in elbows. Feel the squeeze at the back of your shoulder. Use light weight — this is about focus, not load.",
+              bodyAlt:"Face pulls with resistance band — great rear delt alternative", emoji:"🔙" },
+          ]
+        },
+        {
+          id:"pt-arms", label:"Arms", korean:"팔 운동", emoji:"💪",
+          color:"#06b6d4", bg:"#001a20",
+          tip:"Arms show the most when wearing short sleeves. Triceps (3/4 of arm) = sleeve fit. Biceps = the peak when you flex. Train both equally.",
+          exercises:[
+            { id:"p5", name:"Bicep Curl", korean:"이두 컬", sets:3, repsScheme:[12,12,12], rest:20,
+              muscles:"Biceps · Forearms", equipment:"Barbell or Dumbbells",
+              cue:"CRITICAL: Do NOT rotate wrists. Keep wrists neutral throughout. Lower the bar all the way to thigh level — full stretch is more important than the curl. Focus on the stretch/eccentric, not the lift. No swinging (dancing curl).",
+              bodyAlt:"Resistance band curl — same rules apply", emoji:"💪" },
+            { id:"p6", name:"Tricep Extension", korean:"삼두 운동", sets:3, repsScheme:[12,12,12], rest:20,
+              muscles:"Triceps (all 3 heads) · Sleeve definition", equipment:"Cable machine (rope) or dumbbells",
+              cue:"Keep elbows pinned to your sides. Extend fully at the bottom — squeeze triceps hard. Control the return. Triceps make up 2/3 of your arm — prioritise these for sleeve definition.",
+              bodyAlt:"Diamond push-ups or close-grip push-ups", emoji:"🔱" },
+          ]
+        },
+        {
+          id:"pt-core", label:"Core", korean:"복근 운동", emoji:"⚡",
+          color:"#eab308", bg:"#1a1500",
+          tip:"Always finish with core. When lowering, don't fully release the muscle — keep tension like a rubber band. Never drop suddenly.",
+          exercises:[
+            { id:"p7", name:"Hanging Leg Raises", korean:"행잉 레그 레이즈", sets:4, repsScheme:[15,12,10,10], rest:20,
+              muscles:"Lower Abs · Hip Flexors · Core", equipment:"Pull-up bar or elbow support pad",
+              cue:"Use elbow pad support for better abs focus. Tuck knees to chest — round your lower back slightly as you rise (cat pose). Don't just swing legs. Lower slowly — never release tension completely. Advanced: do this standing with straight legs.",
+              bodyAlt:"Floor crunches or lying leg raises", emoji:"🔥" },
+            { id:"p8", name:"Ab Rollout", korean:"복근 롤아웃", sets:3, repsScheme:[10,10,10], rest:20,
+              muscles:"Deep Core · Abs · Lower Back", equipment:"Ab wheel or barbell",
+              cue:"Start on knees. Roll out slowly as far as you can control. Pause at the furthest point. Pull back using your abs — not your arms. Keep core braced throughout. This is harder than it looks.",
+              bodyAlt:"Plank with shoulder taps — same core bracing applies", emoji:"🎯" },
+          ]
+        },
+        {
+          id:"pt-lower", label:"Lower Body", korean:"하체 운동", emoji:"🦵",
+          color:"#22c55e", bg:"#051a0e",
+          tip:"Inner thigh muscle fades as you age — without training it, bow legs develop. Adductor work prevents this for both men and women. Always do squats before machines.",
+          exercises:[
+            { id:"p9", name:"Deep Squat", korean:"스쿼트 (깊게)", sets:4, repsScheme:[15,12,12,10], rest:30,
+              muscles:"Quads · Glutes · Hamstrings", equipment:"Barbell / Smith machine or bodyweight",
+              cue:"Go DEEP — lower than standard squat to target glutes. Drive through your heels. Trainer tip: think 'lift with your glutes' not your legs. Go past parallel. Take your time on the way down.",
+              bodyAlt:"Deep bodyweight squat — sit as low as possible", emoji:"🔩" },
+            { id:"p10", name:"Hip Abductor + Adductor (Dual)", korean:"힙 듀얼 머신", sets:3, repsScheme:[20,20,20], rest:20,
+              muscles:"Glutes · Outer & Inner Thighs", equipment:"Dual hip abductor/adductor machine",
+              cue:"Do both directions: (1) Push knees OUT — targets glutes and outer thighs. (2) Squeeze knees IN — targets inner thighs (prevents bow legs). Slow and controlled. No momentum. Lean slightly forward if needed. Great finishing exercise.",
+              bodyAlt:"Side-lying clamshells (out) + inner thigh squeeze with ball", emoji:"🍑" },
+          ]
+        },
+      ]
+    };
+
+    const ALL_PLANS = [PLAN_SWG, PLAN_PT];
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Components
+    // ─────────────────────────────────────────────────────────────────────────
+    function RestTimer({ seconds, color, onDone }) {
+      const [rem, setRem] = useState(seconds);
+      const ref = useRef(null);
+      useEffect(() => {
+        ref.current = setInterval(() => {
+          setRem(r => { if (r <= 1) { clearInterval(ref.current); onDone(); return 0; } return r - 1; });
+        }, 1000);
+        return () => clearInterval(ref.current);
+      }, []);
+      const pct = (rem / seconds) * 100;
+      const radius = 34, circ = 2 * Math.PI * radius;
+      return (
+        <div className="flex flex-col items-center gap-2 py-4">
+          <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Rest</p>
+          <div className="relative w-24 h-24">
+            <svg className="w-full h-full -rotate-90" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r={radius} fill="none" stroke="#1e293b" strokeWidth="8"/>
+              <circle cx="40" cy="40" r={radius} fill="none" stroke={color} strokeWidth="8"
+                strokeDasharray={circ} strokeDashoffset={circ*(1-pct/100)}
+                strokeLinecap="round" style={{transition:"stroke-dashoffset 1s linear"}}/>
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-2xl font-black text-white">{rem}</span>
+              <span className="text-xs text-slate-400">sec</span>
+            </div>
+          </div>
+          <button onClick={onDone} className="text-xs underline" style={{color}}>Skip →</button>
+        </div>
+      );
+    }
+
+    function ExerciseCard({ ex, phase, plan, isActive, isDone, onComplete }) {
+      const [showAlt, setShowAlt]   = useState(false);
+      const [resting, setResting]   = useState(false);
+      const [setsDone, setSetsDone] = useState(0);
+
+      const handleSet = () => {
+        const next = setsDone + 1;
+        if (next < ex.sets) { setSetsDone(next); setResting(true); } else onComplete();
+      };
+
+      const currentReps = ex.repsScheme[Math.min(setsDone, ex.repsScheme.length - 1)];
+      const isDescending = ex.repsScheme[0] !== ex.repsScheme[ex.repsScheme.length-1];
+
+      return (
+        <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${
+          isDone ? "border-green-800 bg-green-950 opacity-50"
+          : isActive ? "bg-slate-800 shadow-xl"
+          : "border-slate-700 bg-slate-900 opacity-40"
+        }`} style={isActive ? {borderWidth:"2px", borderStyle:"solid", borderColor: phase.color+"99"} : {}}>
+
+          {/* Header */}
+          <div className="flex items-center gap-3 p-4">
+            <div className="text-2xl w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+              style={{backgroundColor: isDone ? "#14532d" : isActive ? phase.color+"33" : "#1e293b"}}>
+              {isDone ? "✅" : ex.emoji}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="font-bold text-white">{ex.name}</p>
+                <span className="text-xs text-slate-500">{ex.korean}</span>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                {ex.sets} sets · {isDescending ? ex.repsScheme.join("→") + " reps" : ex.repsScheme[0] + " reps"}
+                {" · "}<span style={{color: phase.color}}>{ex.rest}s rest</span>
+              </p>
+            </div>
+            <span className="text-xs px-2 py-0.5 rounded-full font-semibold shrink-0"
+              style={{color: phase.color, backgroundColor: phase.color+"22"}}>
+              {ex.equipment.split(" ")[0]}
+            </span>
+          </div>
+
+          {/* Active body */}
+          {isActive && !isDone && (
+            <div className="px-4 pb-4">
+              {resting ? (
+                <RestTimer seconds={ex.rest} color={phase.color} onDone={() => setResting(false)} />
+              ) : (
+                <>
+                  {/* Muscles */}
+                  <div className="flex flex-wrap gap-1 mb-3">
+                    {ex.muscles.split(" · ").map(m => (
+                      <span key={m} className="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">{m}</span>
+                    ))}
+                  </div>
+
+                  {/* Current set */}
+                  <div className="rounded-xl p-3 mb-3 flex items-center justify-between"
+                    style={{backgroundColor: phase.color+"22", borderLeft:`3px solid ${phase.color}`}}>
+                    <span className="text-sm font-bold text-white">Set {setsDone+1} of {ex.sets}</span>
+                    <span className="text-2xl font-black" style={{color: phase.color}}>{currentReps} reps</span>
+                  </div>
+
+                  {/* Form cue */}
+                  <div className="bg-slate-700 rounded-xl p-3 mb-3 text-sm text-slate-200 leading-relaxed">
+                    <span className="font-semibold text-white">Form: </span>{ex.cue}
+                  </div>
+
+                  {/* Set dots */}
+                  <div className="flex gap-2 mb-3 flex-wrap">
+                    {ex.repsScheme.map((r, i) => (
+                      <div key={i} className="flex flex-col items-center gap-1">
+                        <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-black transition-all ${
+                          i < setsDone ? "bg-green-500 text-white"
+                          : i===setsDone ? "text-white"
+                          : "bg-slate-700 text-slate-500"
+                        }`} style={i===setsDone ? {backgroundColor: phase.color} : {}}>
+                          {i < setsDone ? "✓" : i+1}
+                        </div>
+                        <span className="text-xs text-slate-500">{r}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Done button */}
+                  <button onClick={handleSet}
+                    className="w-full py-3.5 rounded-xl font-black text-white text-sm active:scale-95 transition-transform mb-3"
+                    style={{background:`linear-gradient(135deg,${phase.color},${phase.color}cc)`}}>
+                    ✓ Completed Set {setsDone+1}
+                  </button>
+
+                  {/* Equipment */}
+                  <div className="bg-slate-700 rounded-xl p-2.5 mb-2 flex items-center gap-2">
+                    <span>🔧</span>
+                    <span className="text-xs text-slate-300">
+                      <span className="font-semibold text-white">Equipment:</span> {ex.equipment}
+                    </span>
+                  </div>
+
+                  {/* Alt toggle */}
+                  <button onClick={() => setShowAlt(s => !s)}
+                    className="w-full flex items-center gap-2 p-2.5 rounded-xl bg-amber-950 border border-amber-800 text-left">
+                    <span>🏠</span>
+                    <span className="text-xs font-semibold text-amber-400 flex-1">No equipment? → {ex.bodyAlt.split(" ")[0]}...</span>
+                    <span className="text-amber-600 text-xs">{showAlt ? "▲" : "▼"}</span>
+                  </button>
+                  {showAlt && (
+                    <div className="mt-1 bg-amber-950 border border-amber-800 rounded-xl p-3 text-xs text-amber-200">
+                      {ex.bodyAlt}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function PhaseSection({ phase, plan, completedIds, currentId, onComplete }) {
+      const allDone = phase.exercises.every(e => completedIds.has(e.id));
+      return (
+        <section>
+          <div className="flex items-center gap-3 mb-3 p-3 rounded-2xl"
+            style={{backgroundColor: phase.bg, border:`1px solid ${phase.color}44`}}>
+            <div className="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0"
+              style={{backgroundColor: phase.color+"33"}}>
+              {allDone ? "✅" : phase.emoji}
+            </div>
+            <div className="flex-1">
+              <p className="font-black text-white">{phase.label}</p>
+              <p className="text-xs" style={{color: phase.color}}>{phase.korean}</p>
+            </div>
+            <span className="text-xs text-slate-400">{phase.exercises.length} ex</span>
+          </div>
+          <div className="mx-1 mb-3 p-2.5 rounded-xl border-l-2 bg-slate-800"
+            style={{borderColor: phase.color}}>
+            <p className="text-xs text-slate-300 italic">💬 {phase.tip}</p>
+          </div>
+          <div className="space-y-3">
+            {phase.exercises.map(ex => (
+              <ExerciseCard key={ex.id} ex={ex} phase={phase} plan={plan}
+                isActive={currentId===ex.id}
+                isDone={completedIds.has(ex.id)}
+                onComplete={() => onComplete(ex.id)} />
+            ))}
+          </div>
+        </section>
+      );
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Main App
+    // ─────────────────────────────────────────────────────────────────────────
+    function GymWorkout() {
+      const [userName, setUserName]   = useState("Paul");
+      const [screen, setScreen]       = useState("start");   // start | workout | done
+      const [activePlan, setActivePlan] = useState(null);
+      const [completed, setCompleted] = useState(new Set());
+      const [startTime, setStartTime] = useState(null);
+      const [elapsed, setElapsed]     = useState(0);
+
+      const allIds = activePlan
+        ? activePlan.phases.flatMap(p => p.exercises.map(e => e.id))
+        : [];
+
+      const currentIdx = allIds.findIndex(id => !completed.has(id));
+      const currentId  = currentIdx >= 0 ? allIds[currentIdx] : null;
+      const progress   = allIds.length ? (completed.size / allIds.length) * 100 : 0;
+      const displayName = userName.trim() || "Champ";
+
+      useEffect(() => {
+        if (screen !== "workout") return;
+        const iv = setInterval(() => setElapsed(Math.floor((Date.now()-startTime)/1000)), 1000);
+        return () => clearInterval(iv);
+      }, [screen, startTime]);
+
+      const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+
+      const handleComplete = id => {
+        const next = new Set(completed);
+        next.add(id);
+        setCompleted(next);
+        if (next.size === allIds.length) setScreen("done");
+      };
+
+      const startWorkout = (plan) => {
+        setActivePlan(plan);
+        setCompleted(new Set());
+        setElapsed(0);
+        setScreen("workout");
+        setStartTime(Date.now());
+      };
+
+      const reset = () => {
+        setActivePlan(null);
+        setCompleted(new Set());
+        setScreen("start");
+        setStartTime(null);
+        setElapsed(0);
+      };
+
+      // ── Start / Plan Select ─────────────────────────────────────────────────
+      if (screen === "start") return (
+        <div className="min-h-screen flex flex-col p-5 safe-top safe-bottom"
+          style={{background:"linear-gradient(160deg,#0f172a,#1a0f2e)"}}>
+          <div className="w-full max-w-sm mx-auto flex flex-col gap-5 pt-4">
+
+            {/* Title */}
+            <div className="text-center">
+              <div className="text-5xl mb-2">🏟️</div>
+              <h1 className="text-3xl font-black text-white">Gym Workout</h1>
+              <p className="text-slate-400 text-sm mt-1">Choose your plan below</p>
+            </div>
+
+            {/* Name */}
+            <div>
+              <label className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-1.5">Your name</label>
+              <input type="text" value={userName} onChange={e => setUserName(e.target.value)}
+                placeholder="Enter your name" maxLength={24}
+                className="w-full px-4 py-3 rounded-xl text-white font-semibold text-base"
+                style={{backgroundColor:"#1e293b", border:"2px solid #6366f1"}} />
+            </div>
+
+            {/* Plan cards */}
+            {ALL_PLANS.map(plan => (
+              <button key={plan.id} onClick={() => startWorkout(plan)}
+                className="w-full text-left rounded-2xl overflow-hidden active:scale-95 transition-transform"
+                style={{border:`2px solid ${plan.accent}55`, background:`linear-gradient(135deg,#0f172a,${plan.accent}11)`}}>
+
+                {/* Card header */}
+                <div className="p-4 pb-3" style={{borderBottom:`1px solid ${plan.accent}33`}}>
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <p className="font-black text-white text-lg leading-tight">{plan.name}</p>
+                    <span className="text-xs px-2 py-0.5 rounded-full font-semibold shrink-0 mt-0.5"
+                      style={{color: plan.levelColor, backgroundColor: plan.levelColor+"22"}}>
+                      {plan.level}
+                    </span>
+                  </div>
+                  <p className="text-sm" style={{color: plan.accent}}>{plan.subtitle}</p>
+                  <p className="text-xs text-slate-500 mt-0.5 italic">{plan.source}</p>
+                </div>
+
+                {/* Phase pills */}
+                <div className="p-3 flex flex-wrap gap-1.5">
+                  {plan.phases.map(ph => (
+                    <span key={ph.id} className="text-xs px-2.5 py-1 rounded-full font-semibold"
+                      style={{color: ph.color, backgroundColor: ph.color+"22"}}>
+                      {ph.emoji} {ph.label}
+                    </span>
+                  ))}
+                </div>
+
+                {/* CTA */}
+                <div className="mx-3 mb-3 py-3 rounded-xl text-center font-black text-white text-sm"
+                  style={{background:`linear-gradient(135deg,${plan.accent},${plan.accentB})`}}>
+                  Let's go, {displayName}! 💪
+                </div>
+              </button>
+            ))}
+
+          </div>
+        </div>
+      );
+
+      // ── Done ────────────────────────────────────────────────────────────────
+      if (screen === "done" && activePlan) return (
+        <div className="min-h-screen flex items-center justify-center p-5 safe-top safe-bottom"
+          style={{background:"linear-gradient(160deg,#0f172a,#1a0f2e)"}}>
+          <div className="w-full max-w-sm text-center">
+            <div className="text-6xl mb-3">🏆</div>
+            <h2 className="text-2xl font-black text-white mb-1">Session Complete!</h2>
+            <p className="text-slate-400 mb-1">Amazing work, {displayName}!</p>
+            <p className="text-xs mb-5 italic" style={{color: activePlan.accent}}>{activePlan.name}</p>
+            <div className="rounded-2xl p-4 mb-5 bg-slate-800">
+              <p className="text-4xl font-black" style={{color: activePlan.accent}}>{fmt(elapsed)}</p>
+              <p className="text-sm text-slate-400">Total time</p>
+            </div>
+            <div className="grid grid-cols-3 gap-3 mb-5">
+              <div className="rounded-xl p-3 bg-slate-800">
+                <p className="text-xl font-bold" style={{color: activePlan.accent}}>{activePlan.phases.length}</p>
+                <p className="text-xs text-slate-500">Phases</p>
+              </div>
+              <div className="rounded-xl p-3 bg-slate-800">
+                <p className="text-xl font-bold text-purple-400">{allIds.length}</p>
+                <p className="text-xs text-slate-500">Exercises</p>
+              </div>
+              <div className="rounded-xl p-3 bg-slate-800">
+                <p className="text-xl font-bold text-pink-400">
+                  {activePlan.phases.reduce((a,p) => a + p.exercises.reduce((b,e) => b + e.sets, 0), 0)}
+                </p>
+                <p className="text-xs text-slate-500">Sets done</p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => startWorkout(activePlan)}
+                className="flex-1 py-3 rounded-2xl font-bold text-white active:scale-95 transition-transform"
+                style={{background:`linear-gradient(135deg,${activePlan.accent},${activePlan.accentB})`}}>
+                Again 🔁
+              </button>
+              <button onClick={reset}
+                className="flex-1 py-3 rounded-2xl font-bold text-white active:scale-95 transition-transform bg-slate-700">
+                Change Plan
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+
+      // ── Workout ─────────────────────────────────────────────────────────────
+      if (screen === "workout" && activePlan) {
+        const currentPhase = activePlan.phases.find(p => p.exercises.some(e => e.id === currentId));
+        return (
+          <div className="min-h-screen safe-bottom" style={{background:"#0f172a"}}>
+            {/* Header */}
+            <div className="sticky top-0 z-10 safe-top"
+              style={{backgroundColor:"#0f172a", borderBottom:"1px solid #1e293b"}}>
+              <div className="px-4 py-3 max-w-lg mx-auto">
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <p className="font-black text-white">{activePlan.name}</p>
+                    <p className="text-xs text-slate-500">
+                      ⏱ {fmt(elapsed)}
+                      {currentPhase && <span style={{color: currentPhase.color}}> · {currentPhase.label}</span>}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-bold" style={{color: activePlan.accent}}>
+                      {completed.size}/{allIds.length}
+                    </p>
+                    <p className="text-xs text-slate-500">exercises</p>
+                  </div>
+                </div>
+                <div className="w-full rounded-full h-1.5" style={{backgroundColor:"#1e293b"}}>
+                  <div className="h-1.5 rounded-full transition-all duration-500"
+                    style={{width:`${progress}%`, background:`linear-gradient(90deg,${activePlan.accent},${activePlan.accentB})`}} />
+                </div>
+                <div className="flex gap-1 mt-2">
+                  {activePlan.phases.map(p => {
+                    const phaseDone   = p.exercises.every(e => completed.has(e.id));
+                    const phaseActive = p.exercises.some(e => e.id === currentId);
+                    return (
+                      <div key={p.id} className="flex-1 h-1 rounded-full transition-all"
+                        style={{backgroundColor: phaseDone ? p.color : phaseActive ? p.color+"66" : "#1e293b"}} />
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="px-4 py-4 max-w-lg mx-auto space-y-8 pb-12">
+              {/* Plan tips */}
+              <div className="rounded-xl p-3 bg-slate-800 border border-slate-700">
+                <p className="text-xs font-semibold mb-1.5" style={{color: activePlan.accent}}>
+                  📺 {activePlan.sourceLabel}
+                </p>
+                <ul className="space-y-0.5">
+                  {activePlan.tips.map((t,i) => (
+                    <li key={i} className="text-xs text-slate-400">• {t}</li>
+                  ))}
+                </ul>
+              </div>
+
+              {activePlan.phases.map(phase => (
+                <PhaseSection key={phase.id} phase={phase} plan={activePlan}
+                  completedIds={completed}
+                  currentId={currentId}
+                  onComplete={handleComplete} />
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      return null;
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<GymWorkout />);
+  </script>
+</body>
+</html>
